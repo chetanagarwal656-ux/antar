@@ -1,11 +1,17 @@
 export type Sample = {
+  versions?: { language: string; text: string }[];
   title: string;
   from: string;
   to: string;
   left: string;
   right: string;
 };
-export type Doc = { text: string; name: string; paste: boolean };
+export type Doc = {
+  language?: string;
+  text: string;
+  name: string;
+  paste: boolean;
+};
 export const empty = (): Doc => ({ text: "", name: "", paste: false });
 export const labels = {
   matched: "Matched",
@@ -16,6 +22,7 @@ export const labels = {
 };
 export type Status = keyof typeof labels;
 export type Row = {
+  targets?: number[];
   a: number | null;
   b: number | null;
   status: Status;

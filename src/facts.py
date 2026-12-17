@@ -8,18 +8,18 @@ from decimal import Decimal, localcontext
 MONTHS = {}
 for month, words in enumerate(
     [
-        "jan january जनवरी जानेवारी",
-        "feb february फरवरी फ़रवरी फेब्रुवारी",
-        "mar march मार्च",
-        "apr april अप्रैल एप्रिल",
-        "may मई मे",
-        "jun june जून",
-        "jul july जुलाई जुलै",
-        "aug august अगस्त ऑगस्ट",
-        "sep sept september सितंबर सितम्बर सप्टेंबर",
-        "oct october अक्टूबर ऑक्टोबर",
-        "nov november नवंबर नवम्बर नोव्हेंबर",
-        "dec december दिसंबर दिसम्बर डिसेंबर",
+        "jan january जनवरी जानेवारी જાન્યુઆરી",
+        "feb february फरवरी फ़रवरी फेब्रुवारी ફેબ્રુઆરી",
+        "mar march मार्च માર્ચ",
+        "apr april अप्रैल एप्रिल એપ્રિલ",
+        "may मई मे મે",
+        "jun june जून જૂન",
+        "jul july जुलाई जुलै જુલાઈ",
+        "aug august अगस्त ऑगस्ट ઑગસ્ટ",
+        "sep sept september सितंबर सितम्बर सप्टेंबर સપ્ટેમ્બર",
+        "oct october अक्टूबर ऑक्टोबर ઑક્ટોબર",
+        "nov november नवंबर नवम्बर नोव्हेंबर નવેમ્બર",
+        "dec december दिसंबर दिसम्बर डिसेंबर ડિસેમ્બર",
     ],
     1,
 ):
@@ -34,9 +34,10 @@ CLOCK = re.compile(
     r"(?<!\d)(?:(शाम|रात्री|रात|सुबह|दोपहर|सायंकाळी|सकाळी|संध्याकाळी|दुपारी)\s*)?(\d{1,2})(?::(\d\d))?\s*(a\.?m\.?|p\.?m\.?|बजे|वाजता|वा\.)(?![a-z])|(?<!\d)(\d{1,2}):(\d\d)(?!\d)"
 )
 VALUE = re.compile(
-    r"(\d+(?:,\d{2,3})*(?:\.\d+)?)(?:\s*(लाख|करोड़|करोड|lakhs?|lacs?|crores?|million|thousand|हजार|हज़ार))?(?:\s*(%|(?:per cent|percentage|percent)|प्रतिशत|टक्के))?"
+    r"(\d+(?:,\d{2,3})*(?:\.\d+)?)(?:\s*(લાખ|લાખો|કરોડ|लाख|करोड़|करोड|lakhs?|lacs?|crores?|million|thousand|हजार|हज़ार))?(?:\s*(%|(?:per cent|percentage|percent)|प्रतिशत|टक्के|ટકા))?"
 )
 SCALE = {
+    "કરોડ": 10**7,
     "करोड़": 10**7,
     "करोड": 10**7,
     "crore": 10**7,

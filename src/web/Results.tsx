@@ -1,3 +1,5 @@
+import { htmlReport } from "./export";
+import { FileText } from "lucide-react";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -16,7 +18,7 @@ import {
 } from "lucide-react";
 import { labels, type Doc, type Report, type Row, type Status } from "./core";
 
-const icons = {
+export const icons = {
   matched: CircleCheck,
   missing: CircleMinus,
   changed: TriangleAlert,
@@ -41,7 +43,7 @@ function download(report: Report, docs: Doc[]) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function Clause({ r, data }: { r: Row; data: Report }) {
+export function Clause({ r, data }: { r: Row; data: Report }) {
   const Icon = icons[r.status];
   const nearest = r.nearest;
   const opposite = r.a === null ? data.left : data.right;
@@ -59,9 +61,15 @@ function Clause({ r, data }: { r: Row; data: Report }) {
               <>
                 <small>
                   {i ? "B" : "A"}
-                  {id + 1}
+                  {i && r.targets?.length === 2
+                    ? id + 1 + "–" + (id + 2)
+                    : id + 1}
                 </small>
-                <span dir="auto">{(i ? data.right : data.left)[id]}</span>
+                <span dir="auto">
+                  {i && r.targets
+                    ? r.targets.map((k) => data.right[k]).join(" ")
+                    : (i ? data.right : data.left)[id]}
+                </span>
               </>
             )}
           </div>
@@ -98,6 +106,9 @@ function Clause({ r, data }: { r: Row; data: Report }) {
           </>
         ) : (
           <>
+            {r.targets?.length === 2 && (
+              <div>Two adjacent clauses matched together</div>
+            )}
             <b>Cosine similarity · {r.score?.toFixed(3)}</b>
             <p>
               {r.ambiguous
@@ -114,7 +125,7 @@ function Clause({ r, data }: { r: Row; data: Report }) {
 }
 function Matrix({ data }: { data: Report }) {
   const [[a, b], setCell] = useState([0, 0]);
-  const pairs = new Map(data.rows.map((r) => [r.a, r.b]));
+  const pairs = new Map(data.rows.map((r) => [r.a, r.targets || [r.b]]));
   return (
     <div className="heat">
       <h3>Passage similarity</h3>
@@ -139,7 +150,7 @@ function Matrix({ data }: { data: Report }) {
                 {row.map((v, j) => (
                   <td key={j}>
                     <button
-                      className={pairs.get(i) === j ? "chosen" : ""}
+                      className={pairs.get(i)?.includes(j) ? "chosen" : ""}
                       aria-label={`A${i + 1}, B${j + 1}, cosine ${v}`}
                       style={{
                         backgroundColor: `rgba(79,65,222,${Math.max(0.04, (v - 0.45) * 1.75)})`,
@@ -171,7 +182,9 @@ export default function Results({
   result: d,
   docs,
   back,
+  matrix = false,
 }: {
+  matrix?: boolean;
   result: Report;
   docs: Doc[];
   back: () => void;
@@ -191,9 +204,13 @@ export default function Results({
       <div className="tools">
         <button onClick={back}>
           <ArrowLeft />
-          Edit documents
+          {matrix ? "Language matrix" : "Edit documents"}
         </button>
         <div />
+        <button onClick={() => htmlReport(docs, [d])}>
+          <FileText />
+          HTML
+        </button>
         <button onClick={() => download(d, docs)}>
           <Download />
           JSON
@@ -282,8 +299,8 @@ export default function Results({
       ) : (
         <div className="list">
           <div className="columns">
-            <b>A · {docs[0].name || "Reference"}</b>
-            <b>B · {docs[1].name || "Comparison"}</b>
+            <b>A · {docs[0].language || docs[0].name || "Reference"}</b>
+            <b>B · {docs[1].language || docs[1].name || "Comparison"}</b>
             <b>Status</b>
           </div>
           <div className="printFilter">

@@ -85,7 +85,10 @@ async def recorded(pair: Pair):
     for record in json.loads((ROOT / "src/recorded.json").read_text()):
         if record["digest"] == digest:
             result = report(
-                segment(pair.left), segment(pair.right), np.array(record["scores"])
+                segment(pair.left),
+                segment(pair.right),
+                np.array(record["scores"]),
+                np.array(record["pairs"]),
             )
             return {**result, "recorded": True}
     raise HTTPException(422, "Recorded scores only exist for unchanged samples.")

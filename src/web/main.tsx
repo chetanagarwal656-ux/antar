@@ -31,6 +31,42 @@ import "@fontsource-variable/source-serif-4/wght-italic.css";
 import "@fontsource-variable/noto-sans-devanagari";
 import "./style.css";
 import "./report.css";
+import "./parity.css";
+import "@fontsource-variable/noto-sans-gujarati";
+import {
+  hosted,
+  configure,
+  extractFile,
+  webCompare,
+  samples as defaults,
+  isSample,
+} from "./hosted";
+import Parity from "./Parity";
+const languages = [
+  "English",
+  "Hindi",
+  "Marathi",
+  "Gujarati",
+  "Assamese",
+  "Bengali",
+  "Bodo",
+  "Dogri",
+  "Kannada",
+  "Kashmiri",
+  "Konkani",
+  "Maithili",
+  "Malayalam",
+  "Manipuri",
+  "Nepali",
+  "Odia",
+  "Punjabi",
+  "Sanskrit",
+  "Santali",
+  "Sindhi",
+  "Tamil",
+  "Telugu",
+  "Urdu",
+];
 
 function Waves() {
   return (
@@ -60,14 +96,16 @@ function Paper({ second }: { second: boolean }) {
 }
 
 function Editor({
-  second,
+  index,
+  remove,
   doc,
   update,
   loading,
   error,
   onUpload,
 }: {
-  second: boolean;
+  index: number;
+  remove?: () => void;
   doc: Doc;
   update: (d: Doc) => void;
   loading: boolean;
@@ -76,7 +114,12 @@ function Editor({
 }) {
   const [over, drag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const title = second ? "Comparison" : "Reference";
+  const second = index > 0;
+  const title =
+    index > 1 ? "Version " + index : second ? "Comparison" : "Reference";
+  function edit(v: Doc) {
+    update({ ...v, language: doc.language });
+  }
   return (
     <section
       aria-label={title}
@@ -100,19 +143,42 @@ function Editor({
     >
       <div className="edhead" inert={loading}>
         <h2>
-          <span>{second ? "02" : "01"}</span>
-          {title} document
+          <span>{"0" + (index + 1)}</span>
+          {title}
+          {index < 2 ? " document" : ""}
         </h2>
-        {doc.text && (
-          <button
-            className="icon"
-            aria-label={"Clear " + title}
-            title="Clear document"
-            onClick={() => update(empty())}
+        <div className="edbuttons">
+          <select
+            aria-label={title + " language"}
+            value={doc.language || ""}
+            onChange={(e) => update({ ...doc, language: e.target.value })}
           >
-            <Trash2 size={17} />
-          </button>
-        )}
+            <option value="">Language</option>
+            {languages.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+          {remove && (
+            <button
+              className="icon"
+              title="Remove version"
+              aria-label={"Remove " + title}
+              onClick={remove}
+            >
+              <X size={17} />
+            </button>
+          )}
+          {doc.text && (
+            <button
+              className="icon"
+              aria-label={"Clear " + title}
+              title="Clear document"
+              onClick={() => edit(empty())}
+            >
+              <Trash2 size={17} />
+            </button>
+          )}
+        </div>
       </div>
       <input
         type="file"
@@ -194,18 +260,39 @@ function Editor({
 
 function App() {
   const [docs, setDocs] = useState([empty(), empty()]);
-  const [noKey, setNoKey] = useState(false);
+  const [noKey, setNoKey] = useState(hosted);
+  const keyInput = useRef<HTMLInputElement>(null);
   const [samples, setSamples] = useState<Sample[]>([]);
   const [errors, setErrors] = useState(["", ""]);
   const [busy, setBusy] = useState([false, false]);
   const [message, setMessage] = useState("");
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<Report>();
-  const [modal, setModal] = useState<"samples" | "help">("samples");
+  const [result, setResult] = useState<Report[]>();
+  const [modal, setModal] = useState<"samples" | "help" | "key">("samples");
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
   const uploading = busy.some(Boolean);
   useEffect(() => {
+    if (hosted) {
+      setSamples(defaults);
+      const pack = defaults.find((s) => s.versions);
+      if (
+        pack &&
+        new URLSearchParams(location.search).get("demo") === "matrix"
+      ) {
+        choose(pack);
+        const targets = [pack.right, ...pack.versions!.map((v) => v.text)];
+        Promise.all(
+          targets.map((right) =>
+            webCompare(pack.left, right, true, new AbortController().signal),
+          ),
+        )
+          .then(setResult)
+          .catch((e) => setMessage(e.message));
+        history.replaceState(null, "", location.pathname);
+      }
+      return;
+    }
     api<{ samples: Sample[]; configured: boolean }>("config")
       .then((data) => {
         setSamples(data.samples);
@@ -213,7 +300,7 @@ function App() {
       })
       .catch((e) => setMessage(e.message));
   }, []);
-  function open(mode: "samples" | "help") {
+  function open(mode: "samples" | "help" | "key") {
     setModal(mode);
     dialog.current?.showModal();
   }
@@ -229,17 +316,32 @@ function App() {
       if (!/\.(pdf|txt)$/i.test(file.name) || file.size > 5242880)
         throw Error("Choose a PDF or TXT up to 5 MB.");
       if (!file.size) throw Error("The file is empty.");
-      const { text } = await api<{ text: string }>("extract", file);
-      update(i, { text, paste: true, name: file.name });
+      const text = hosted
+        ? await extractFile(file)
+        : (await api<{ text: string }>("extract", file)).text;
+      update(i, {
+        text,
+        paste: true,
+        name: file.name,
+        language: docs[i].language,
+      });
     } catch (e) {
       setErrors((es) => es.map((v, j) => (i === j ? (e as Error).message : v)));
     } finally {
       setBusy((bs) => bs.map((b, j) => (j === i ? false : b)));
     }
   }
-  const sampleReady = samples.some(
-    (s) => s.left === docs[0].text && s.right === docs[1].text,
-  );
+  function replaceDocs(next: Doc[]) {
+    setDocs(next);
+    setBusy(next.map(() => false));
+    setErrors(next.map(() => ""));
+    setMessage("");
+    setResult(undefined);
+  }
+  const sampleReady = docs
+    .slice(1)
+    .every((d) => isSample(docs[0].text, d.text));
+  const four = samples.find((s) => s.versions);
   async function compare(recorded = false) {
     const errs = docs.map((d) =>
       !d.text.trim()
@@ -250,16 +352,30 @@ function App() {
     );
     setErrors(errs);
     if (errs.some(Boolean)) return;
+    if (noKey && !sampleReady && hosted) {
+      open("key");
+      return;
+    }
     const c = new AbortController();
     controller.current = c;
     setMessage("");
     setRunning(true);
     try {
-      const data = await api<Report>(
-        recorded ? "recorded" : "compare",
-        JSON.stringify({ left: docs[0].text, right: docs[1].text }),
-        c.signal,
-      );
+      const data: Report[] = [];
+      for (const doc of docs.slice(1)) {
+        c.signal.throwIfAborted();
+        const left = docs[0].text,
+          right = doc.text;
+        data.push(
+          hosted
+            ? await webCompare(left, right, recorded, c.signal)
+            : await api<Report>(
+                recorded ? "recorded" : "compare",
+                JSON.stringify({ left, right }),
+                c.signal,
+              ),
+        );
+      }
       if (!c.signal.aborted) {
         setResult(data);
         window.scrollTo(0, 0);
@@ -271,23 +387,22 @@ function App() {
     }
   }
   function reset() {
-    setDocs([empty(), empty()]);
-    setErrors(["", ""]);
-    setMessage("");
-    setResult(undefined);
+    replaceDocs([empty(), empty()]);
     window.scrollTo(0, 0);
   }
   function choose(s: Sample) {
-    setDocs(
-      [s.left, s.right].map((text, i) => ({
+    replaceDocs(
+      [
+        { language: s.from, text: s.left },
+        { language: s.to, text: s.right },
+        ...(s.versions || []),
+      ].map(({ language, text }) => ({
         text,
-        name: s.title + " · " + (i ? s.to : s.from),
+        language,
+        name: s.title + " · " + language,
         paste: true,
       })),
     );
-    setErrors(["", ""]);
-    setMessage("");
-    setResult(undefined);
     dialog.current?.close();
     window.scrollTo(0, 0);
   }
@@ -325,11 +440,19 @@ function App() {
         </div>
       </header>
       {result ? (
-        <Results
-          result={result}
-          docs={docs}
-          back={() => setResult(undefined)}
-        />
+        result.length > 1 ? (
+          <Parity
+            reports={result}
+            docs={docs}
+            back={() => setResult(undefined)}
+          />
+        ) : (
+          <Results
+            result={result[0]}
+            docs={docs}
+            back={() => setResult(undefined)}
+          />
+        )
       ) : (
         <>
           <Waves />
@@ -343,11 +466,45 @@ function App() {
                 additions and changed values.
               </p>
             </div>
-            <div className="pair" inert={running}>
+            <div className="versionbar" inert={running || uploading}>
+              {four && (
+                <button
+                  className="four"
+                  onClick={() =>
+                    docs.some((d) => d.text) ? open("samples") : choose(four)
+                  }
+                >
+                  <Languages size={17} />
+                  Try four languages
+                </button>
+              )}
+              <span />
+              {hosted && (
+                <button onClick={() => open("key")}>
+                  {noKey ? "Connect API key" : "API key connected"}
+                </button>
+              )}
+              <button
+                disabled={docs.length >= 6}
+                onClick={() => replaceDocs([...docs, empty()])}
+              >
+                <Plus size={16} />
+                Add version
+              </button>
+            </div>
+            <div
+              className={"pair " + (docs.length > 2 ? "multi" : "")}
+              inert={running}
+            >
               {docs.map((d, i) => (
                 <Editor
                   key={i}
-                  second={!!i}
+                  index={i}
+                  remove={
+                    i > 0 && docs.length > 2 && !uploading
+                      ? () => replaceDocs(docs.filter((_, j) => j !== i))
+                      : undefined
+                  }
                   doc={d}
                   loading={busy[i]}
                   error={errors[i]}
@@ -355,23 +512,37 @@ function App() {
                   update={(d) => update(i, d)}
                 />
               ))}
-              <button
-                aria-label="Swap documents"
-                className="swap"
-                title="Swap documents"
-                disabled={uploading}
-                onClick={() => {
-                  setDocs([...docs].reverse());
-                  setErrors([...errors].reverse());
-                }}
-              >
-                <ArrowLeftRight size={19} />
-              </button>
+              {docs.length === 2 && (
+                <button
+                  aria-label="Swap documents"
+                  className="swap"
+                  title="Swap documents"
+                  disabled={uploading}
+                  onClick={() => {
+                    setDocs([...docs].reverse());
+                    setErrors([...errors].reverse());
+                  }}
+                >
+                  <ArrowLeftRight size={19} />
+                </button>
+              )}
             </div>
             {noKey && (
               <p className="offline">
-                No event key configured. Choose an unchanged sample to replay
-                recorded Param 2 scores, or add the key to .env and reload.
+                {hosted ? (
+                  <>
+                    <button
+                      disabled={running || uploading}
+                      onClick={() => open("samples")}
+                    >
+                      Explore samples
+                    </button>{" "}
+                    with recorded Param 2 scores, or connect your own key for
+                    live comparisons.
+                  </>
+                ) : (
+                  "No event key configured. Choose an unchanged sample to replay recorded Param 2 scores, or add the key to .env and reload."
+                )}
               </p>
             )}
             {message && (
@@ -388,7 +559,9 @@ function App() {
               )}
               <button
                 className="primary"
-                disabled={running || uploading || (noKey && !sampleReady)}
+                disabled={
+                  running || uploading || (!hosted && noKey && !sampleReady)
+                }
                 onClick={() => compare(noKey && sampleReady)}
               >
                 {running ? (
@@ -400,7 +573,9 @@ function App() {
                   <>
                     {noKey && sampleReady
                       ? "Open recorded report"
-                      : "Compare documents"}
+                      : docs.length > 2
+                        ? "Compare versions"
+                        : "Compare documents"}
                     <ArrowRight size={19} />
                   </>
                 )}
@@ -412,8 +587,9 @@ function App() {
               ) : (
                 <small>
                   <ShieldCheck size={16} />
-                  Text goes to BharatGen for analysis. Antar doesn’t save your
-                  files.
+                  {hosted
+                    ? "Files stay in this tab. Live comparisons send text directly to BharatGen."
+                    : "Text goes to BharatGen for analysis. Antar doesn’t save your files."}
                 </small>
               )}
             </div>
@@ -429,7 +605,13 @@ function App() {
       </footer>
       <dialog
         ref={dialog}
-        aria-label={modal === "samples" ? "Sample documents" : "How it works"}
+        aria-label={
+          modal === "key"
+            ? "Connect API key"
+            : modal === "samples"
+              ? "Sample documents"
+              : "How it works"
+        }
         onClick={(e) => {
           if (e.target === e.currentTarget) dialog.current?.close();
         }}
@@ -442,7 +624,54 @@ function App() {
           >
             <X />
           </button>
-          {modal === "samples" ? (
+          {modal === "key" ? (
+            <>
+              <h2>Live comparisons</h2>
+              <p>
+                Use your own authorized BharatGen event key. It stays in memory
+                in this tab and goes only to the BharatGen embedding endpoint.
+                Refresh to clear it.
+              </p>
+              {noKey ? (
+                <form
+                  className="keyform"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const value = keyInput.current!.value.trim();
+                    if (!value) return;
+                    configure(value);
+                    keyInput.current!.value = "";
+                    setNoKey(false);
+                    setMessage("");
+                    dialog.current?.close();
+                  }}
+                >
+                  <input
+                    ref={keyInput}
+                    type="password"
+                    placeholder="BharatGen API key"
+                    aria-label="BharatGen API key"
+                    required
+                    pattern="[!-~]+"
+                    autoComplete="off"
+                  />
+                  <button className="sample">Use key in this tab</button>
+                </form>
+              ) : (
+                <button
+                  className="choice"
+                  onClick={() => {
+                    configure("");
+                    setNoKey(true);
+                    setMessage("");
+                    dialog.current?.close();
+                  }}
+                >
+                  Disconnect and clear key
+                </button>
+              )}
+            </>
+          ) : modal === "samples" ? (
             <>
               <h2>Try a sample</h2>
               <p>
@@ -462,7 +691,11 @@ function App() {
                     <span>
                       {s.title}
                       <small>
-                        {s.from} → {s.to}
+                        {s.from} →{" "}
+                        {[
+                          s.to,
+                          ...(s.versions?.map((v) => v.language) || []),
+                        ].join(", ")}
                       </small>
                     </span>
                     <ArrowRight />
@@ -481,7 +714,7 @@ function App() {
                   [
                     FileText,
                     "Add two versions",
-                    "Start with the reference on the left. Use plain text or selectable PDF text. Check the extracted lines before comparing.",
+                    "Use one reference and up to five other versions. Language labels are optional. Check extracted text before comparing.",
                   ],
                   [
                     Languages,

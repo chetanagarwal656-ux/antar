@@ -1,5 +1,7 @@
 """Align both sides together, allowing any number of unmatched clauses."""
 
+import itertools
+
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
@@ -25,9 +27,36 @@ def align(scores, threshold=MIN_SCORE):
     }
 
 
-def report(left, right, matrix):
+def join_splits(scores, pairs, matches):
+    """Attach an unmatched neighbor only if both halves support a stronger match."""
+    owners = {j: i for i, j in matches.items()}
+    candidates = []
+    if pairs is not None:
+        for j in range(pairs.shape[1]):
+            owners_here = {owners[k] for k in (j, j + 1) if k in owners}
+            if len(owners_here) > 1:
+                continue
+            for i in owners_here or set(range(len(scores))) - matches.keys():
+                a, b = scores[i, j : j + 2]
+                value = float(pairs[i, j])
+                gain = value - max(a, b)
+                if value >= 0.80 and gain >= 0.015 and min(a, b) >= 0.52:
+                    candidates.append((-gain, i, j, value))
+    taken = set()
+    spans = {}
+    for _, i, j, value in sorted(candidates):
+        if i in spans or taken.intersection((j, j + 1)):
+            continue
+        spans[i] = (j, value)
+        taken.update((j, j + 1))
+        matches[i] = j
+    return spans
+
+
+def report(left, right, matrix, pairs=None):
     scores = np.clip(matrix, -1, 1)
     matches = align(scores)
+    spans = join_splits(scores, pairs, matches)
     rows = []
     for i, text in enumerate(left):
         j = matches.get(i)
@@ -45,15 +74,19 @@ def report(left, right, matrix):
                 }
             )
             continue
-        value = float(scores[i, j])
+        ids = [j, j + 1] if i in spans else [j]
+        value = spans[i][1] if i in spans else float(scores[i, j])
         alternatives = np.concatenate(
-            (np.delete(scores[i], j), np.delete(scores[:, j], i))
+            (
+                np.delete(scores[i], ids),
+                np.delete(pairs[:, j] if i in spans else scores[:, j], i),
+            )
         )
         ambiguous = (
             value < STRONG_SCORE
             or value - float(alternatives.max(initial=-1)) < MIN_MARGIN
         )
-        changes = differences(text, right[j])
+        changes = differences(text, " ".join(right[k] for k in ids))
         status = (
             "changed"
             if changes
@@ -63,13 +96,14 @@ def report(left, right, matrix):
             {
                 "a": i,
                 "b": j,
+                "targets": ids,
                 "status": status,
                 "changes": changes,
                 "score": round(value, 4),
                 "ambiguous": ambiguous,
             }
         )
-    used = set(matches.values())
+    used = set(matches.values()) | {j + 1 for j, _ in spans.values()}
     for j in range(len(right)):
         if j not in used:
             best = int(scores[:, j].argmax())
@@ -98,7 +132,18 @@ def report(left, right, matrix):
     }
 
 
+async def similarities(left, right, model):
+    adjacent = [x + " " + y for x, y in itertools.pairwise(right)]
+    # Long combined passages can exceed the endpoint limit. Exclude such spans.
+    eligible = [i for i, t in enumerate(adjacent) if len(t.encode()) <= 1900]
+    values = await model.encode(left + right + [adjacent[i] for i in eligible])
+    a = len(left)
+    b = a + len(right)
+    pairs = np.zeros((a, len(adjacent)))
+    pairs[:, eligible] = values[:a] @ values[b:].T
+    return values[:a] @ values[a:b].T, pairs
+
+
 async def compare(a, b, model):
     left, right = segment(a), segment(b)
-    values = await model.encode(left + right)
-    return report(left, right, values[: len(left)] @ values[len(left) :].T)
+    return report(left, right, *await similarities(left, right, model))

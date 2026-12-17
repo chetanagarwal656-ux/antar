@@ -19,5 +19,22 @@
     "to": "English",
     "left": "प्रत्येक टीम में अधिकतम ३ सदस्य हो सकते हैं।\nपंजीकरण की अंतिम तिथि १८ दिसंबर २०२६ है।\nकार्यक्रम शाम ६ बजे शुरू होगा।\nविजेताओं को ₹१०,००० का पुरस्कार मिलेगा।\nपरिसर में पार्किंग की सुविधा उपलब्ध है।",
     "right": "Teams can have up to 3 members.\nThe deadline for registration is 18 December 2026.\nThe event begins at 9 PM.\nWinners will receive a prize of ₹15,000.\nLunch is included in the ticket price."
+  },
+  {
+    "title": "Scholarship across four languages",
+    "from": "English",
+    "to": "Hindi",
+    "left": "Students from economically weaker families are eligible for this scholarship.\nAnnual household income must be below ₹3,00,000.\nApplicants must have scored at least 75% in their previous examination.\nThe scholarship pays ₹25,000 per academic year.\nApplications must be submitted before 31 December 2026.\nFemale applicants do not have to pay an application fee.\nStudents must submit their Aadhaar card and income certificate.\nRejected applicants can appeal within 15 days.",
+    "right": "आर्थिक रूप से कमजोर परिवारों के छात्र इस छात्रवृत्ति के लिए पात्र हैं।\nपरिवार की वार्षिक आय ३ लाख रुपये से कम होनी चाहिए।\nआवेदकों को पिछली परीक्षा में कम से कम ७५% अंक मिले हों।\nप्रति शैक्षणिक वर्ष छात्रवृत्ति की राशि ₹२५,००० है।\nआवेदन २० दिसंबर २०२६ से पहले जमा करना होगा।\nछात्रों को आधार कार्ड और आय प्रमाण पत्र जमा करना होगा।",
+    "versions": [
+      {
+        "language": "Marathi",
+        "text": "आर्थिकदृष्ट्या दुर्बल कुटुंबातील विद्यार्थी या शिष्यवृत्तीसाठी पात्र आहेत.\nकुटुंबाचे वार्षिक उत्पन्न ₹२,५०,००० पेक्षा कमी असावे.\nअर्जदारांनी मागील परीक्षेत किमान ७५% गुण मिळवलेले असावेत.\nप्रत्येक शैक्षणिक वर्षासाठी ₹२५,००० शिष्यवृत्ती दिली जाते.\nअर्ज ३१ डिसेंबर २०२६ पूर्वी सादर करावा.\nविद्यार्थिनींना अर्ज शुल्क भरण्याची गरज नाही.\nविद्यार्थ्यांनी त्यांचे आधार कार्ड सादर करावे.\nत्यांनी उत्पन्नाचा दाखला देखील सादर करावा.\nअर्ज नाकारल्यास १५ दिवसांच्या आत अपील करता येते."
+      },
+      {
+        "language": "Gujarati",
+        "text": "આર્થિક રીતે નબળા પરિવારોના વિદ્યાર્થીઓ આ શિષ્યવૃત્તિ માટે પાત્ર છે.\nપરિવારની વાર્ષિક આવક ₹૩,૦૦,૦૦૦ કરતાં ઓછી હોવી જોઈએ.\nઅરજદારે અગાઉની પરીક્ષામાં ઓછામાં ઓછા ૭૫% ગુણ મેળવેલા હોવા જોઈએ.\nદર શૈક્ષણિક વર્ષે શિષ્યવૃત્તિની રકમ ₹૨૦,૦૦૦ છે.\nઅરજીઓ ૩૧ ડિસેમ્બર ૨૦૨૬ પહેલાં જમા કરાવવી જોઈએ.\nવિદ્યાર્થીઓએ આધાર કાર્ડ અને આવકનું પ્રમાણપત્ર જમા કરાવવું પડશે.\nઅરજી નકારવામાં આવે તો ૧૫ દિવસની અંદર અપીલ કરી શકાય છે.\nમદદ કેન્દ્ર રવિવારે બંધ રહેશે."
+      }
+    ]
   }
 ]

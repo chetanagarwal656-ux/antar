@@ -83,13 +83,11 @@ test("selectable PDF vs UTF-8 text, drag and drop, live Marathi pair", async ({
   );
   const pdf = await doc.pdf();
   await doc.close();
-  await page
-    .getByLabel("Upload Reference")
-    .setInputFiles({
-      name: "Library.pdf",
-      mimeType: "application/pdf",
-      buffer: pdf,
-    });
+  await page.getByLabel("Upload Reference").setInputFiles({
+    name: "Library.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
   await expect(page.getByLabel("Reference text")).toHaveValue(
     /library is closed/,
   );
@@ -125,13 +123,11 @@ test("paste unequal inputs, reject bad files, retry after an API failure", async
   await page.keyboard.press("Escape");
   await btn(page, "Compare documents").click();
   await expect(page.getByRole("alert")).toHaveCount(2);
-  await page
-    .getByLabel("Upload Reference")
-    .setInputFiles({
-      name: "broken.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-damaged"),
-    });
+  await page.getByLabel("Upload Reference").setInputFiles({
+    name: "broken.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-damaged"),
+  });
   await expect(page.getByText(/could not be opened/)).toBeVisible();
   await page.getByRole("button", { name: "Paste text" }).first().click();
   await page.getByRole("button", { name: "Paste text" }).last().click();
@@ -171,4 +167,23 @@ test("a keyless demo is labelled and only replays unmodified inputs", async ({
     data: { left: "abc", right: "xyz" },
   });
   expect(response.status()).toBe(422);
+});
+
+test("local live matrix, filter across versions, inspect two-to-one evidence", async ({
+  page,
+}) => {
+  await btn(page, "Try four languages").click();
+  await btn(page, "Compare versions").click();
+  await expect(page.locator(".parityTable")).toBeVisible();
+  await expect(page.locator(".parity")).not.toContainText("Sample replay");
+  await expect(page.locator(".cell")).toHaveCount(25);
+  await btn(page, "Missing 3").click();
+  await expect(page.locator(".parityTable tbody tr")).toHaveCount(2);
+  await btn(page, "All clauses").click();
+  await btn(page, "Marathi A7 Matched").click();
+  await expect(page.getByRole("dialog")).toContainText("उत्पन्नाचा दाखला");
+  await btn(page, "Open full report").click();
+  await expect(page.locator(".clause")).toHaveCount(8);
+  await btn(page, "Language matrix").click();
+  await expect(page.locator(".cell.added")).toHaveCount(1);
 });

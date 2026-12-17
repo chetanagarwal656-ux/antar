@@ -247,3 +247,56 @@ def test_retry_and_split(monkeypatch):
 
     asyncio.run(run())
     assert seen == [["a", "b"], ["a", "b"], ["a"], ["b"]]
+
+
+def test_split_preserves_changes():
+    d = report(
+        ["Submit two forms within 15 days."],
+        ["Submit two forms.", "Within 30 days."],
+        np.array([[0.69, 0.62]]),
+        np.array([[0.92]]),
+    )
+    assert d["coverage"] == 100
+    assert d["rows"][0]["targets"] == [0, 1]
+    assert d["rows"][0]["status"] == "changed"
+    assert d["counts"]["added"] == 0
+
+
+def test_split_never_steals_neighbor():
+    d = report(
+        ["alpha", "beta"],
+        ["first", "second"],
+        np.array([[0.88, 0.62], [0.59, 0.85]]),
+        np.array([[0.99], [0.7]]),
+    )
+    assert [r["targets"] for r in d["rows"]] == [[0], [1]]
+
+
+def test_split_not_improved():
+    d = report(
+        ["alpha"], ["first", "extra"], np.array([[0.90, 0.68]]), np.array([[0.91]])
+    )
+    assert d["counts"]["added"] == 1
+
+
+def test_four_language_replay():
+    s = samples[-1]
+    with TestClient(app) as client:
+        a, b = [
+            client.post(
+                "/api/recorded", json={"left": s["left"], "right": v["text"]}
+            ).json()
+            for v in s["versions"]
+        ]
+    assert a["coverage"] == 100
+    assert a["rows"][6]["targets"] == [6, 7]
+    assert a["counts"]["added"] == 0
+    assert b["coverage"] == 87.5
+    assert b["counts"]["changed"] == 1
+    assert b["counts"]["added"] == 1
+    assert b["counts"]["missing"] == 1
+
+
+def test_gujarati():
+    assert not differences("31 December 2026", "૩૧ ડિસેમ્બર ૨૦૨૬")
+    assert not differences("₹300000", "૩ લાખ")

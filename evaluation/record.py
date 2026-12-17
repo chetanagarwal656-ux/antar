@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+from src.compare import similarities
 from src.documents import segment
 from src.embeddings import ROOT, Param
 from src.main import sample_digest, samples
@@ -10,17 +11,24 @@ from src.main import sample_digest, samples
 
 async def run():
     model = Param()
-    records = []
+    records = {}
     for item in samples:
-        left, right = item["left"], item["right"]
-        a, b = segment(left), segment(right)
-        vectors = await model.encode(a + b)
-        matrix = vectors[: len(a)] @ vectors[len(a) :].T
-        records.append(
-            {"digest": sample_digest(left, right), "scores": matrix.round(6).tolist()}
-        )
+        left = item["left"]
+        for right in [item["right"]] + [v["text"] for v in item.get("versions", [])]:
+            digest = sample_digest(left, right)
+            if digest in records:
+                continue
+            matrix, pairs = await similarities(segment(left), segment(right), model)
+            records[digest] = {
+                "digest": digest,
+                "source": left,
+                "target": right,
+                "scores": matrix.round(6).tolist(),
+                "pairs": pairs.round(6).tolist(),
+            }
     (ROOT / "src/recorded.json").write_text(
-        json.dumps(records, indent=2) + "\n", encoding="utf-8"
+        json.dumps(list(records.values()), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
     )
 
 
