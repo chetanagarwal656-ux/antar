@@ -6,6 +6,8 @@ Built for BharatGen Embeddathon 2026 at IIT Bombay Techfest. The only AI model i
 
 **[Launch Antar](https://chetanagarwal656-ux.github.io/antar/) · [Open the four-language matrix without a key](https://chetanagarwal656-ux.github.io/antar/?demo=matrix)**
 
+[PowerPoint presentation](extra/ANTAR.pptx) · [View slides as a PDF](extra/ANTAR.pdf) · [PM-Vidyalaxmi case study](evaluation/pm-vidyalaxmi.md)
+
 ## Compare languages
 
 The scholarship matrix compares English with Hindi, Marathi and Gujarati. Open a cell to inspect the original text and any changed values. Select a language card to explore its complete report and cosine heatmap. In the Marathi column, A7 matches two adjacent sentences. The Hindi deadline changes and the Gujarati version adds a help desk rule. All four notices are fictional.
